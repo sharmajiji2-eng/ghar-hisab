@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/619/619153.png">
+  <title>Ghar & Khet Hisab</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --khet: #b45309;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; }
+    .container { max-width: 480px; margin: 0 auto; }
+
+    /* Loading Overlay */
+    .loader-overlay {
+      position: fixed; inset: 0; background: rgba(241, 245, 249, 0.85);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 9999; backdrop-filter: blur(2px);
+    }
+    .spinner {
+      width: 38px; height: 38px; border: 4px solid #cbd5e1;
+      border-top-color: var(--primary); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: #e2e8f0; padding: 5px; border-radius: 14px; margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 10px; border: none; border-radius: 10px; font-size: 14px;
+      font-weight: 700; cursor: pointer; background: transparent; color: var(--muted);
+    }
+    .tab-btn.active-ghar { background: var(--primary); color: white; }
+    .tab-btn.active-khet { background: var(--khet); color: white; }
+
+    .header-ghar {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: white; border-radius: 16px; padding: 16px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2); margin-bottom: 14px;
+    }
+    .header-khet {
+      background: linear-gradient(135deg, #92400e, #d97706);
+      color: white; border-radius: 16px; padding: 16px;
+      box-shadow: 0 4px 12px rgba(180, 83, 9, 0.2); margin-bottom: 14px;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .header-top h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    
+    .month-select {
+      background: rgba(255,255,255,0.22); color: white; border: 1px solid rgba(255,255,255,0.35);
+      padding: 5px 8px; border-radius: 8px; font-size: 12.5px; font-weight: 600; width: auto;
+    }
+    .month-select option { color: #1e293b; background: #fff; }
+
+    .budget-btn {
+      background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.35); color: white;
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; width: auto;
+    }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stats-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .stat-box { background: rgba(255,255,255,0.16); padding: 10px; border-radius: 12px; }
+    .stat-label { font-size: 11.5px; opacity: 0.92; }
+    .stat-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+    .budget-wrap { margin-top: 12px; background: rgba(0,0,0,0.15); padding: 10px 12px; border-radius: 12px; }
+    .budget-info { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    .progress-bg { background: rgba(255,255,255,0.25); height: 8px; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: #4ade80; border-radius: 99px; transition: width 0.4s ease; }
+    .alert-banner {
+      display: none; margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; text-align: center;
+    }
+    .alert-warn { background: #fef08a; color: #854d0e; }
+    .alert-danger { background: #fee2e2; color: #991b1b; }
+
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 14px;
+    }
+    .master-card {
+      background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    }
+    .form-group { margin-bottom: 11px; }
+    label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px 11px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: 14.5px; background: #fff; color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .submit-btn {
+      width: 100%; padding: 12px; background: var(--primary); color: white;
+      border: none; border-radius: 12px; font-size: 15.5px; font-weight: 600; cursor: pointer; margin-top: 4px;
+    }
+    .submit-btn.khet-btn { background: var(--khet); }
+    .submit-btn.master-btn { background: #1e293b; }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    
+    .toast {
+      display: none; background: #dcfce7; color: #166534; padding: 10px;
+      border-radius: 10px; text-align: center; font-size: 13.5px; font-weight: 600; margin-bottom: 12px;
+    }
+    .section-title { font-size: 14.5px; font-weight: 700; margin: 0 0 10px 0; }
+
+    .cat-row { margin-bottom: 10px; }
+    .cat-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .cat-bar-bg { background: #e2e8f0; height: 6px; border-radius: 99px; overflow: hidden; }
+    .cat-bar-fill { background: #0d9488; height: 100%; border-radius: 99px; }
+
+    .entry {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .entry:last-child { border-bottom: none; }
+    .entry-main { font-weight: 600; font-size: 14px; }
+    .entry-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .entry-amt { font-weight: 700; font-size: 15px; color: #dc2626; }
+
+    .master-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #fff; padding: 10px 12px; border-radius: 10px; border: 1px solid #fde68a; margin-top: 8px;
+    }
+    .edit-chip {
+      background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .khet-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      margin-bottom: 10px; background: #fffbeb;
+    }
+    .khet-item.settled { background: #f0fdf4; border-color: #bbf7d0; }
+    .khet-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .khet-title { font-weight: 700; font-size: 14.5px; color: #78350f; }
+    .badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .badge-pending { background: #fee2e2; color: #991b1b; }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .khet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12.5px; margin-top: 8px; }
+    .khet-money {
+      display: flex; justify-content: space-between; background: #fff; padding: 8px 10px;
+      border-radius: 8px; margin-top: 8px; font-size: 12.5px; border: 1px solid #fde68a;
+    }
+    .khet-remark {
+      margin-top: 8px; font-size: 12.5px; color: #92400e; background: rgba(254, 243, 199, 0.7);
+      padding: 6px 8px; border-radius: 6px;
+    }
+    .pay-more-btn {
+      margin-top: 8px; width: 100%; padding: 8px; background: #15803d; color: white;
+      border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Smooth Loading Spinner -->
+  <div id="loaderOverlay" class="loader-overlay">
+    <div class="spinner"></div>
+    <div style="margin-top:10px; font-size:13.5px; font-weight:600; color:#0f766e;">Hisab Load Ho Raha Hai...</div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button id="tabGhar" class="tab-btn active-ghar" onclick="switchTab('ghar')">🏠 Ghar Kharcha</button>
+      <button id="tabKhet" class="tab-btn" onclick="switchTab('khet')">🌾 Khet Hisab (July-Aug)</button>
+    </div>
+
+    <!-- ==================== SECTION 1: GHAR KHARCHA ==================== -->
+    <div id="gharSection">
+      <div class="header-ghar">
+        <div class="header-top">
+          <h2>🏠 <select id="monthSelector" class="month-select" onchange="changeMonth()"></select></h2>
+          <button class="budget-btn" onclick="editBudget()">⚙️ Budget: ₹<span id="budgetLabel">25,000</span></button>
+        </div>
+        
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-label">Aaj ka Kharcha</div>
+            <div class="stat-val" id="todayTotal">₹0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label"><span id="selectedMonthLabel">Mahine</span> Total</div>
+            <div class="stat-val" id="monthTotal">₹0</div>
+          </div>
+        </div>
+
+        <div class="budget-wrap">
+          <div class="budget-info">
+            <span id="budgetPercent">0% used</span>
+            <span id="budgetRemaining">Bacha hua: ₹25,000</span>
+          </div>
+          <div class="progress-bg">
+            <div class="progress-fill" id="progressBar" style="width: 0%;"></div>
+          </div>
+          <div id="alertBanner" class="alert-banner"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="toast" class="toast">✅ Kharcha save ho gaya!</div>
+        <form id="expenseForm" onsubmit="submitExpense(event)">
+          <div class="row-2">
+            <div class="form-group">
+              <label>Kisne Kharch Kiya</label>
+              <select id="member" required>
+                <option value="Varun Sharma">Varun Sharma</option>
+                <option value="Tarun Sharma">Tarun Sharma</option>
+                <option value="Laxmi Sharma">Laxmi Sharma</option>
+                <option value="Prerna Sharma">Prerna Sharma</option>
+                <option value="Kirti Sharma">Kirti Sharma</option>
+                <option value="Ghar / Other">Ghar / Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Amount (₹)</label>
+              <input type="number" id="amount" placeholder="e.g. 250" min="1" step="any" required>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label>Category</label>
+              <select id="category" required>
+                <option value="Sabzi / Fruits">🥬 Sabzi / Fruits</option>
+                <option value="Rashan / Grocery">🛒 Rashan / Grocery</option>
+                <option value="Dudh / Bread">🥛 Dudh / Bread</option>
+                <option value="Petrol / Travel">⛽ Petrol / Travel</option>
+                <option value="Bahar ka Khana">🍕 Bahar ka Khana</option>
+                <option value="Bijli / Gas / Bill">💡 Bijli / Gas / Bill</option>
+                <option value="Medicine / Health">💊 Medicine / Health</option>
+                <option value="Shopping / Ghar">🛍️ Shopping / Ghar</option>
+                <option value="Other">📦 Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Payment Mode</label>
+              <select id="mode">
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Item / Detail</label>
+            <input type="text" id="item" placeholder="e.g. Tamatar-Aloo, Petrol, Swiggy" required>
+          </div>
+
+          <button type="submit" class="submit-btn" id="saveBtn">+ Kharcha Save Karein</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-title">📊 Category-wise Kharcha (<span id="catMonthTitle">...</span>)</div>
+        <div id="categoryList"><div class="entry-sub">Loading...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">📋 Mahine ke Sabhi Kharche (<span id="entryCount">0</span>)</div>
+        <div id="recentList"><div class="entry-sub">Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 2: KHET HISAB ==================== -->
+    <div id="khetSection" class="hidden">
+      <div class="header-khet">
+        <div class="header-top">
+          <h2>🌾 Khet / Batai Hisab</h2>
+          <button class="budget-btn" onclick="toggleMasterBox()">⚙️ Khet Master Add/Edit</button>
+        </div>
+        <div class="stats-3">
+          <div class="stat-box">
+            <div class="stat-label">Kul Banta</div>
+            <div class="stat-val" id="khetTotal">₹0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Jama (Paid)</div>
+            <div class="stat-val" id="khetPaid">₹0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Baki (Pending)</div>
+            <div class="stat-val" id="khetPending">₹0</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="khetMasterPanel" class="master-card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="color:#78350f; font-size:15px;" id="masterFormTitle">➕ Naya Khet Master Save Karein</strong>
+          <button type="button" onclick="toggleMasterBox()" style="background:none; border:none; font-size:16px; cursor:pointer;">✖</button>
+        </div>
+        <form id="masterForm" onsubmit="submitMasterKhet(event)">
+          <input type="hidden" id="mRowIndex" value="">
+          <div class="row-2">
+            <div class="form-group">
+              <label>Khet No. (Khasra/Plot)</label>
+              <input type="text" id="mNo" placeholder="e.g. 142/2" required>
+            </div>
+            <div class="form-group">
+              <label>Khet Nick Name</label>
+              <input type="text" id="mNick" placeholder="e.g. Nahar Wala Khet" required>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label>Khet Area (e.g. 5 Bigha)</label>
+              <input type="text" id="mArea" placeholder="e.g. 5 Bigha" required>
+            </div>
+            <div class="form-group">
+              <label>Default Rate (e.g. 12000)</label>
+              <input type="text" id="mRate" placeholder="e.g. 12000" required>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label>Kisko Diya (Default Naam)</label>
+              <input type="text" id="mPerson" placeholder="e.g. Ramesh Kumar" required>
+            </div>
+            <div class="form-group">
+              <label>Mobile Number</label>
+              <input type="tel" id="mMobile" placeholder="e.g. 9876543210" required>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="submit-btn master-btn" id="saveMasterBtn">💾 Khet Details Save Karein</button>
+            <button type="button" id="cancelEditBtn" class="hidden" onclick="resetMasterForm()" style="padding:12px; border-radius:12px; border:1px solid #cbd5e1; background:#fff; cursor:pointer;">Cancel</button>
+          </div>
+        </form>
+
+        <div style="margin-top:14px; border-top:1px solid #fde68a; padding-top:10px;">
+          <strong style="font-size:13px; color:#78350f;">Saved Kheton ki List (Edit karne ke liye click karein):</strong>
+          <div id="masterSavedList"><div class="entry-sub">Koi master khet save nahi hai.</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="khetToast" class="toast">✅ Khet ka hisab save ho gaya!</div>
+        <form id="khetForm" onsubmit="submitKhet(event)">
+          <div class="row-2">
+            <div class="form-group">
+              <label>Season / Saal</label>
+              <input type="text" id="kSeason" value="July-Aug 2026" required>
+            </div>
+            <div class="form-group">
+              <label>Khet No. Chunein (Auto-Fill)</label>
+              <select id="kNoSelect" onchange="onSelectMasterKhet()" required>
+                <option value="">-- Khet Chunein --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label>Khet Nick Name</label>
+              <input type="text" id="kNick" placeholder="Auto-fill hoga" required>
+            </div>
+            <div class="form-group">
+              <label>Khet Area (e.g. 5 Bigha)</label>
+              <input type="text" id="kArea" placeholder="Auto-fill hoga" oninput="autoCalcKhetTotal()" required>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label>Kisko Diya (Naam)</label>
+              <input type="text" id="kPerson" placeholder="Auto-fill hoga" required>
+            </div>
+            <div class="form-group">
+              <label>Mobile Number</label>
+              <input type="tel" id="kMobile" placeholder="Auto-fill hoga" required>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label>Kis Rate Main Diya (e.g. 12000)</label>
+              <input type="text" id="kRate" placeholder="Auto-fill hoga" oninput="autoCalcKhetTotal()" required>
+            </div>
+            <div class="form-group">
+              <label>Kul Banta Amount (Auto ₹)</label>
+              <input type="number" id="kTotalAmt" placeholder="Area × Rate" oninput="calcKhetPending()" required>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label>Kitne Rs De Diye (Paid ₹)</label>
+              <input type="number" id="kPaidAmt" placeholder="e.g. 25000" value="0" oninput="calcKhetPending()" required>
+            </div>
+            <div class="form-group">
+              <label>Kitne Baki Hain (Auto ₹)</label>
+              <input type="number" id="kPendingAmt" readonly style="background:#f8fafc; font-weight:700; color:#dc2626;">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Remark (Kab dene ke liye bola hai / Wada)</label>
+            <input type="text" id="kRemark" placeholder="e.g. 15 August tak baki ₹35,000 dene ko bola hai" required>
+          </div>
+
+          <button type="submit" class="submit-btn khet-btn" id="saveKhetBtn">+ Khet Hisab Save Karein</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-title">📒 Khet Khata List</div>
+        <div id="khetListContainer"><div class="entry-sub">Loading...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 👇 YAHAN APNA GOOGLE APPS SCRIPT /exec URL PASTE KAREIN
+    const API_URL = "APNA_EXEC_URL_YAHAN_PASTE_KAREIN";
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    let currentLimit = 25000;
+    let activeMonth = '';
+    let masterKhetsData = [];
+
+    function setLoader(show) {
+      document.getElementById('loaderOverlay').classList.toggle('hidden', !show);
+    }
+
+    async function apiCall(payload = null, monthParam = null) {
+      setLoader(true);
+      try {
+        if (!payload) {
+          const url = monthParam ? `${API_URL}?month=${encodeURIComponent(monthParam)}` : API_URL;
+          const res = await fetch(url);
+          return await res.json();
+        } else {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          return await res.json();
+        }
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    window.onload = async function() {
+      try {
+        const data = await apiCall();
+        renderAll(data);
+      } catch (e) {
+        alert("Data load nahi ho paya. Check karein ki API_URL sahi hai aur Apps Script mein 'Anyone' access set hai.");
+      }
+    };
+
+    function switchTab(tab) {
+      if (tab === 'ghar') {
+        document.getElementById('gharSection').classList.remove('hidden');
+        document.getElementById('khetSection').classList.add('hidden');
+        document.getElementById('tabGhar').className = 'tab-btn active-ghar';
+        document.getElementById('tabKhet').className = 'tab-btn';
+      } else {
+        document.getElementById('gharSection').classList.add('hidden');
+        document.getElementById('khetSection').classList.remove('hidden');
+        document.getElementById('tabGhar').className = 'tab-btn';
+        document.getElementById('tabKhet').className = 'tab-btn active-khet';
+      }
+    }
+
+    function toggleMasterBox() {
+      document.getElementById('khetMasterPanel').classList.toggle('hidden');
+    }
+
+    function editMasterKhet(idx) {
+      const m = masterKhetsData[idx];
+      if (!m) return;
+      document.getElementById('mRowIndex').value = m.rowIndex;
+      document.getElementById('mNo').value = m.khetNo;
+      document.getElementById('mNick').value = m.nickName;
+      document.getElementById('mArea').value = m.area;
+      document.getElementById('mRate').value = m.rate;
+      document.getElementById('mPerson').value = m.personName;
+      document.getElementById('mMobile').value = m.mobile;
+
+      document.getElementById('masterFormTitle').innerText = '✏️ Khet Details Edit Karein (' + m.khetNo + ')';
+      document.getElementById('saveMasterBtn').innerText = '🔄 Update Karein';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('khetMasterPanel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetMasterForm() {
+      document.getElementById('mRowIndex').value = '';
+      document.getElementById('masterForm').reset();
+      document.getElementById('masterFormTitle').innerText = '➕ Naya Khet Master Save Karein';
+      document.getElementById('saveMasterBtn').innerText = '💾 Khet Details Save Karein';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    async function submitMasterKhet(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveMasterBtn');
+      btn.disabled = true;
+
+      const payload = {
+        action: 'saveKhetMaster',
+        data: {
+          rowIndex: document.getElementById('mRowIndex').value,
+          khetNo: document.getElementById('mNo').value.trim(),
+          nickName: document.getElementById('mNick').value.trim(),
+          area: document.getElementById('mArea').value.trim(),
+          rate: document.getElementById('mRate').value.trim(),
+          personName: document.getElementById('mPerson').value.trim(),
+          mobile: document.getElementById('mMobile').value.trim()
+        }
+      };
+
+      try {
+        const res = await apiCall(payload);
+        renderAll(res);
+        resetMasterForm();
+        alert('✅ Khet Master details save/update ho gayi hain!');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function onSelectMasterKhet() {
+      const selVal = document.getElementById('kNoSelect').value;
+      if (selVal === '__ADD_NEW__') {
+        document.getElementById('kNoSelect').value = '';
+        document.getElementById('khetMasterPanel').classList.remove('hidden');
+        resetMasterForm();
+        return;
+      }
+      const found = masterKhetsData.find(m => m.khetNo === selVal);
+      if (found) {
+        document.getElementById('kNick').value = found.nickName;
+        document.getElementById('kArea').value = found.area;
+        document.getElementById('kPerson').value = found.personName;
+        document.getElementById('kMobile').value = found.mobile;
+        document.getElementById('kRate').value = found.rate;
+        autoCalcKhetTotal();
+      } else {
+        document.getElementById('kNick').value = '';
+        document.getElementById('kArea').value = '';
+        document.getElementById('kPerson').value = '';
+        document.getElementById('kMobile').value = '';
+        document.getElementById('kRate').value = '';
+        document.getElementById('kTotalAmt').value = '';
+        document.getElementById('kPendingAmt').value = '';
+      }
+    }
+
+    function autoCalcKhetTotal() {
+      const areaStr = String(document.getElementById('kArea').value || '');
+      const rateStr = String(document.getElementById('kRate').value || '').replace(/,/g, '');
+      const areaMatch = areaStr.match(/[\d.]+/);
+      const rateMatch = rateStr.match(/[\d.]+/);
+      if (areaMatch && rateMatch) {
+        const total = Math.round(parseFloat(areaMatch[0]) * parseFloat(rateMatch[0]));
+        document.getElementById('kTotalAmt').value = total;
+        calcKhetPending();
+      }
+    }
+
+    function calcKhetPending() {
+      const tot = Number(document.getElementById('kTotalAmt').value) || 0;
+      const paid = Number(document.getElementById('kPaidAmt').value) || 0;
+      document.getElementById('kPendingAmt').value = Math.max(0, tot - paid);
+    }
+
+    async function changeMonth() {
+      activeMonth = document.getElementById('monthSelector').value;
+      const res = await apiCall(null, activeMonth);
+      renderAll(res);
+    }
+
+    async function editBudget() {
+      const input = prompt("Apni Monthly Budget Limit (₹) daalein:", currentLimit);
+      if (input !== null && !isNaN(input) && Number(input) > 0) {
+        const res = await apiCall({ action: 'updateBudget', newLimit: Number(input), selectedMonth: activeMonth });
+        renderAll(res);
+      }
+    }
+
+    async function submitExpense(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+
+      const payload = {
+        action: 'addExpense',
+        selectedMonth: activeMonth,
+        data: {
+          member: document.getElementById('member').value,
+          amount: document.getElementById('amount').value,
+          category: document.getElementById('category').value,
+          mode: document.getElementById('mode').value,
+          item: document.getElementById('item').value.trim()
+        }
+      };
+
+      try {
+        const res = await apiCall(payload);
+        renderAll(res);
+        document.getElementById('amount').value = '';
+        document.getElementById('item').value = '';
+        showToast('toast');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function submitKhet(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveKhetBtn');
+      btn.disabled = true;
+
+      const payload = {
+        action: 'addKhetEntry',
+        data: {
+          season: document.getElementById('kSeason').value.trim(),
+          khetNo: document.getElementById('kNoSelect').value,
+          nickName: document.getElementById('kNick').value.trim(),
+          area: document.getElementById('kArea').value.trim(),
+          personName: document.getElementById('kPerson').value.trim(),
+          mobile: document.getElementById('kMobile').value.trim(),
+          rate: document.getElementById('kRate').value.trim(),
+          totalAmount: document.getElementById('kTotalAmt').value,
+          paidAmount: document.getElementById('kPaidAmt').value,
+          remark: document.getElementById('kRemark').value.trim()
+        }
+      };
+
+      try {
+        const res = await apiCall(payload);
+        renderAll(res);
+        document.getElementById('kNoSelect').value = '';
+        document.getElementById('kNick').value = '';
+        document.getElementById('kArea').value = '';
+        document.getElementById('kPerson').value = '';
+        document.getElementById('kMobile').value = '';
+        document.getElementById('kRate').value = '';
+        document.getElementById('kTotalAmt').value = '';
+        document.getElementById('kPaidAmt').value = '0';
+        document.getElementById('kPendingAmt').value = '';
+        document.getElementById('kRemark').value = '';
+        showToast('khetToast');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function receiveMorePayment(rowIndex, nickName, pendingAmt) {
+      const amtStr = prompt(`"${nickName}" (Baki: ₹${pendingAmt})\nKitne Rs aur jama hue hain?`);
+      if (!amtStr || isNaN(amtStr) || Number(amtStr) <= 0) return;
+      const newRem = prompt("Naya Remark / Agli tarikh update karni ho to likhein (ya khali chhod dein):", "");
+      const res = await apiCall({
+        action: 'updateKhetPayment',
+        rowIndex: rowIndex,
+        extraPaid: Number(amtStr),
+        newRemark: newRem
+      });
+      renderAll(res);
+    }
+
+    function showToast(id) {
+      const el = document.getElementById(id);
+      el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 2500);
+    }
+
+    function renderAll(data) {
+      activeMonth = data.selectedMonth;
+      const mSelect = document.getElementById('monthSelector');
+      mSelect.innerHTML = data.availableMonths.map(m => 
+        `<option value="${m}" ${m === activeMonth ? 'selected' : ''}>${m}</option>`
+      ).join('');
+
+      document.getElementById('selectedMonthLabel').innerText = activeMonth;
+      document.getElementById('catMonthTitle').innerText = activeMonth;
+
+      currentLimit = data.budgetLimit || 25000;
+      const monthTotal = data.monthTotal || 0;
+      const pct = Math.round((monthTotal / currentLimit) * 100);
+      const barWidth = Math.min(pct, 100);
+      const diff = currentLimit - monthTotal;
+
+      document.getElementById('budgetLabel').innerText = currentLimit.toLocaleString('en-IN');
+      document.getElementById('todayTotal').innerText = '₹' + data.todayTotal.toLocaleString('en-IN');
+      document.getElementById('monthTotal').innerText = '₹' + monthTotal.toLocaleString('en-IN');
+      document.getElementById('budgetPercent').innerText = pct + '% used';
+
+      const remEl = document.getElementById('budgetRemaining');
+      const barEl = document.getElementById('progressBar');
+      const alertEl = document.getElementById('alertBanner');
+      barEl.style.width = barWidth + '%';
+
+      if (monthTotal > currentLimit) {
+        remEl.innerText = 'Over by: ₹' + Math.abs(diff).toLocaleString('en-IN');
+        barEl.style.background = '#ef4444';
+        alertEl.className = 'alert-banner alert-danger';
+        alertEl.style.display = 'block';
+        alertEl.innerText = '🚨 Alert: Budget limit cross ho gaya hai!';
+      } else if (pct >= 80) {
+        remEl.innerText = 'Bacha hua: ₹' + diff.toLocaleString('en-IN');
+        barEl.style.background = '#facc15';
+        alertEl.className = 'alert-banner alert-warn';
+        alertEl.style.display = 'block';
+        alertEl.innerText = '⚠️ Dhyan dein: ' + pct + '% budget kharch ho chuka hai.';
+      } else {
+        remEl.innerText = 'Bacha hua: ₹' + diff.toLocaleString('en-IN');
+        barEl.style.background = '#4ade80';
+        alertEl.style.display = 'none';
+      }
+
+      const catList = document.getElementById('categoryList');
+      if (!data.categoryBreakdown || data.categoryBreakdown.length === 0) {
+        catList.innerHTML = '<div class="entry-sub">Is mahine koi kharcha data nahi hai.</div>';
+      } else {
+        catList.innerHTML = data.categoryBreakdown.map(c => {
+          const share = monthTotal > 0 ? Math.round((c.amount / monthTotal) * 100) : 0;
+          return `
+            <div class="cat-row">
+              <div class="cat-top">
+                <span>${c.category} <span style="color:#64748b; font-weight:400;">(${share}%)</span></span>
+                <span>₹${Number(c.amount).toLocaleString('en-IN')}</span>
+              </div>
+              <div class="cat-bar-bg">
+                <div class="cat-bar-fill" style="width: ${share}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const entries = data.entries || [];
+      document.getElementById('entryCount').innerText = entries.length;
+      const list = document.getElementById('recentList');
+      if (entries.length === 0) {
+        list.innerHTML = '<div class="entry-sub">Is mahine koi entry nahi hai.</div>';
+      } else {
+        list.innerHTML = entries.map(r => `
+          <div class="entry">
+            <div>
+              <div class="entry-main">${r.item} <span style="font-weight:400; color:#64748b;">(${r.category})</span></div>
+              <div class="entry-sub">${r.member} • ${r.mode} • ${r.date}</div>
+            </div>
+            <div class="entry-amt">₹${Number(r.amount).toLocaleString('en-IN')}</div>
+          </div>
+        `).join('');
+      }
+
+      masterKhetsData = data.khetMasters || [];
+      const kSelect = document.getElementById('kNoSelect');
+      let optHtml = '<option value="">-- Khet Chunein --</option>';
+      masterKhetsData.forEach(m => {
+        optHtml += `<option value="${m.khetNo}">${m.khetNo} (${m.nickName})</option>`;
+      });
+      optHtml += '<option value="__ADD_NEW__">➕ Naya Khet Master Add Karein...</option>';
+      kSelect.innerHTML = optHtml;
+
+      const mListEl = document.getElementById('masterSavedList');
+      if (masterKhetsData.length === 0) {
+        mListEl.innerHTML = '<div class="entry-sub" style="margin-top:6px;">Abhi koi khet save nahi hai. Upar form bhar kar save karein.</div>';
+      } else {
+        mListEl.innerHTML = masterKhetsData.map((m, idx) => `
+          <div class="master-item">
+            <div>
+              <div style="font-weight:700; font-size:13.5px;">${m.khetNo} - ${m.nickName} (${m.area})</div>
+              <div class="entry-sub">${m.personName} • ${m.mobile} • ${m.rate}</div>
+            </div>
+            <button type="button" class="edit-chip" onclick="editMasterKhet(${idx})">✏️ Edit</button>
+          </div>
+        `).join('');
+      }
+
+      const ks = data.khetSummary || { total: 0, paid: 0, pending: 0 };
+      document.getElementById('khetTotal').innerText = '₹' + ks.total.toLocaleString('en-IN');
+      document.getElementById('khetPaid').innerText = '₹' + ks.paid.toLocaleString('en-IN');
+      document.getElementById('khetPending').innerText = '₹' + ks.pending.toLocaleString('en-IN');
+
+      const kContainer = document.getElementById('khetListContainer');
+      const kList = data.khetList || [];
+      if (kList.length === 0) {
+        kContainer.innerHTML = '<div class="entry-sub">Abhi tak koi khet hisab entry nahi hai.</div>';
+      } else {
+        kContainer.innerHTML = kList.map(k => {
+          const isSettled = k.pendingAmount <= 0;
+          return `
+            <div class="khet-item ${isSettled ? 'settled' : ''}">
+              <div class="khet-head">
+                <div>
+                  <div class="khet-title">🌾 ${k.nickName} (No: ${k.khetNo})</div>
+                  <div class="entry-sub">${k.season} • Area: ${k.area} • Rate: ${k.rate}</div>
+                </div>
+                <span class="badge ${isSettled ? 'badge-paid' : 'badge-pending'}">
+                  ${isSettled ? '✅ Clear' : '⏳ Baki'}
+                </span>
+              </div>
+              <div class="khet-grid">
+                <div><strong>Kisko Diya:</strong> ${k.personName}</div>
+                <div><strong>Mobile:</strong> <a href="tel:${k.mobile}" style="color:#0f766e; text-decoration:none;">📞 ${k.mobile}</a></div>
+              </div>
+              <div class="khet-money">
+                <span>Kul: <strong>₹${k.totalAmount.toLocaleString('en-IN')}</strong></span>
+                <span style="color:#15803d;">Jama: <strong>₹${k.paidAmount.toLocaleString('en-IN')}</strong></span>
+                <span style="color:#dc2626;">Baki: <strong>₹${k.pendingAmount.toLocaleString('en-IN')}</strong></span>
+              </div>
+              <div class="khet-remark">📝 <strong>Remark:</strong> ${k.remark}</div>
+              ${!isSettled ? `<button class="pay-more-btn" onclick="receiveMorePayment(${k.rowIndex}, '${k.nickName}', ${k.pendingAmount})">+ Baki Jama Karein</button>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+  </script>
+</body>
+</html>
