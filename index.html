@@ -424,8 +424,7 @@
   </div>
 
   <script>
-    // 👇 YAHAN APNA GOOGLE APPS SCRIPT /exec URL PASTE KAREIN
-    const API_URL = "APNA_EXEC_URL_YAHAN_PASTE_KAREIN";
+    const API_URL = "https://script.google.com/macros/s/AKfycbwFAJKueZw-3c2TO7r9kHcpvcnMe3R6GVR1mjQ313WF8R5LQ9Xv5B_lAOOmSpFzCb-f/exec";
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -464,7 +463,7 @@
         const data = await apiCall();
         renderAll(data);
       } catch (e) {
-        alert("Data load nahi ho paya. Check karein ki API_URL sahi hai aur Apps Script mein 'Anyone' access set hai.");
+        alert("Data load nahi ho paya. Check karein ki Apps Script mein 'Anyone' access set hai.");
       }
     };
 
