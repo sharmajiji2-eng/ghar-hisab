@@ -1,16 +1,26 @@
 {
+  "id": "/ghar-hisab/",
   "name": "Ghar & Khet Hisab",
   "short_name": "Ghar Hisab",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Ghar ke daily kharche aur khet ka saalana hisab",
+  "start_url": "/ghar-hisab/",
+  "scope": "/ghar-hisab/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f1f5f9",
   "theme_color": "#0f766e",
   "icons": [
     {
       "src": "https://cdn-icons-png.flaticon.com/512/619/619153.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/619/619153.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
