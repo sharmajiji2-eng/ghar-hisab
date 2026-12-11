@@ -4,8 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ghar Hisab">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/619/619153.png">
   <title>Ghar & Khet Hisab</title>
@@ -22,6 +24,21 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; }
     .container { max-width: 480px; margin: 0 auto; }
+
+    /* Install App Banner */
+    .install-banner {
+      display: none; background: #1e293b; color: white; padding: 12px 14px;
+      border-radius: 14px; margin-bottom: 12px; align-items: center;
+      justify-content: space-between; gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .install-banner.show { display: flex; }
+    .install-text strong { display: block; font-size: 14px; }
+    .install-text span { font-size: 11.5px; color: #cbd5e1; }
+    .install-action-btn {
+      background: #10b981; color: white; border: none; padding: 8px 14px;
+      border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
 
     /* Loading Overlay */
     .loader-overlay {
@@ -173,6 +190,15 @@
   </div>
 
   <div class="container">
+    <!-- Direct App Install Banner (Shows automatically when opened in browser) -->
+    <div id="installBanner" class="install-banner">
+      <div class="install-text">
+        <strong>📲 Ghar & Khet Hisab App</strong>
+        <span>Full-screen mobile app install karein</span>
+      </div>
+      <button id="installBtn" class="install-action-btn" onclick="triggerInstall()">Install App</button>
+    </div>
+
     <div class="tabs">
       <button id="tabGhar" class="tab-btn active-ghar" onclick="switchTab('ghar')">🏠 Ghar Kharcha</button>
       <button id="tabKhet" class="tab-btn" onclick="switchTab('khet')">🌾 Khet Hisab (July-Aug)</button>
@@ -426,9 +452,50 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwFAJKueZw-3c2TO7r9kHcpvcnMe3R6GVR1mjQ313WF8R5LQ9Xv5B_lAOOmSpFzCb-f/exec";
 
+    // Service Worker & Direct Install Prompt Setup
+    let deferredPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) {
+        document.getElementById('installBanner').classList.add('show');
+      }
+    });
+
+    // Agar browser mein khula hai aur app mode mein nahi hai, to banner dikhayein
+    if (!isStandalone) {
+      setTimeout(() => {
+        document.getElementById('installBanner').classList.add('show');
+      }, 1500);
+    }
+
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          document.getElementById('installBanner').classList.remove('show');
+        }
+        deferredPrompt = null;
+      } else {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (isIOS) {
+          alert("iPhone par install karne ke liye:\n1. Neeche Share icon (⬆️) par tap karein\n2. 'Add to Home Screen' chunein aur Add dabayein.");
+        } else {
+          alert("Install karne ke liye:\nUpar right side mein 3 dots (⋮) par click karein aur 'Install app' ya 'Add to Home screen' par tap karein.");
+        }
+      }
+    }
+
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('installBanner').classList.remove('show');
+    });
 
     let currentLimit = 25000;
     let activeMonth = '';
